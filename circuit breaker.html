@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{font-family:'Courier New',monospace;background:#050510;color:#fff;overflow-x:hidden}
+#app{min-height:600px;background-image:radial-gradient(#0e1230 1px,transparent 1px);background-size:22px 22px;background-color:#050510}
+.scr{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:600px;padding:28px 18px;gap:22px;opacity:0;transition:opacity .32s ease}
+.scr.on{display:flex}.scr.show{opacity:1}
+.tc{color:#00e5cc;text-shadow:0 0 8px #00e5cc}.tp{color:#8b5cf6;text-shadow:0 0 8px #8b5cf6}.tr{color:#ff3355;text-shadow:0 0 8px #ff3355}
+.tm{color:#3a4a5a;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase}
+.big{font-size:clamp(2.4rem,10vw,4rem);font-weight:bold;letter-spacing:.15em;line-height:1}
+.dl{width:min(220px,60%);height:1px;border:none;background:linear-gradient(to right,transparent,currentColor,transparent);opacity:.3}
+.btn{padding:13px 42px;border:1.5px solid currentColor;background:transparent;font-family:inherit;font-size:.88rem;cursor:pointer;letter-spacing:.18em;text-transform:uppercase;border-radius:2px;transition:background .15s,box-shadow .15s}
+.btn.tc:hover{background:#00e5cc;color:#050510;box-shadow:0 0 18px #00e5cc}
+.btn.tr:hover{background:#ff3355;color:#050510;box-shadow:0 0 18px #ff3355}
+.sbtn{padding:9px 22px;border:1px solid #1a2a3a;background:transparent;color:#2a4a5a;font-family:inherit;font-size:.72rem;cursor:pointer;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;transition:all .15s}
+.sbtn:hover{border-color:#2a5a7a;color:#5a9aaa;background:#080f18}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{padding:5px 14px;border:1px solid #1a2a3a;border-radius:2px;font-size:.68rem;color:#2a4a5a;letter-spacing:.1em}
+.chip b{color:#00e5cc;margin-left:4px;font-weight:normal}
+#hud{width:100%;max-width:500px;display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;border-bottom:1px solid #0c1a28}
+.hb{text-align:center}.hl{font-size:.55rem;color:#162535;letter-spacing:.2em;margin-bottom:2px}.hv{font-size:1.1rem;font-weight:bold}
+#hmsg{font-size:.72rem;letter-spacing:.1em;min-height:1.1em;text-align:center}
+#gw{display:flex;align-items:center;justify-content:center;width:100%;flex:1;padding:6px 0}
+#grid{display:grid;gap:2px;padding:6px;background:#07071a;border:1px solid #0c1828;border-radius:6px}
+.cell{background:#070714;border:1px solid #0e1825;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:border-color .12s,transform .1s;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+.cell.lk{cursor:default}.cell:not(.lk):active{transform:scale(.88)}.cell.pw{border-color:rgba(0,229,204,.22);background:#060d10}
+.cell svg{pointer-events:none;display:block;width:100%;height:100%}
+@keyframes glow{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes winp{0%,100%{filter:drop-shadow(0 0 3px #00ffa8)}50%{filter:drop-shadow(0 0 9px #00ffa8) drop-shadow(0 0 20px #00ffa8)}}
+.pw svg{animation:glow 1.8s ease-in-out infinite}.wc svg{animation:winp .65s ease-in-out infinite}
+.warn{color:#ff8800!important;text-shadow:0 0 6px #ff8800!important}.dang{color:#ff3355!important;text-shadow:0 0 6px #ff3355!important}
+</style>
+<div id="app">
+
+<div class="scr" id="s1">
+  <div class="dl tc"></div>
+  <div style="text-align:center">
+    <div class="big tc">CIRCUIT</div>
+    <div class="big tp">BREAKER</div>
+    <div class="tm" style="margin-top:10px">connect s to t &middot; route the power</div>
+  </div>
+  <div class="dl tc"></div>
+  <button class="btn tc" id="bplay">&#9654;&nbsp;&nbsp;PLAY</button>
+  <div class="tm">click tiles to rotate &middot; don't run out of moves</div>
+  <div style="margin-top:10px;width:100%;text-align:center">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1515343566704906" data-ad-slot="3596430075" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  </div>
+</div>
+
+<div class="scr" id="s2">
+  <div class="tm">signal detected</div>
+  <div class="big tc" id="ltxt" style="font-size:clamp(2rem,8vw,3.2rem)">LEVEL 1</div>
+  <div class="dl tc"></div>
+  <div class="chips" id="lchips"></div>
+  <button class="btn tc" id="bcont">&#9654;&nbsp;&nbsp;CONTINUE</button>
+  <button class="sbtn" id="blmenu">&#8592; MENU</button>
+</div>
+
+<div class="scr" id="s3" style="gap:8px;padding:12px;justify-content:flex-start;min-height:600px">
+  <div id="hud">
+    <div class="hb"><div class="hl">LEVEL</div><div class="hv tc" id="hlv">1</div></div>
+    <div id="hmsg" class="tc"></div>
+    <div class="hb" style="text-align:right"><div class="hl">MOVES</div><div class="hv tc" id="hmv">8</div></div>
+  </div>
+  <div id="gw"><div id="grid"></div></div>
+  <div style="display:flex;gap:10px;width:100%;max-width:380px">
+    <button class="sbtn" id="brst" style="flex:1">&#8635; RESET</button>
+    <button class="sbtn" id="bgmenu" style="flex:1">&#8962; MENU</button>
+  </div>
+</div>
+
+<div class="scr" id="s4">
+  <div class="big tr">GAME OVER</div>
+  <div class="dl tr"></div>
+  <div style="font-size:.8rem;color:#3a4a5a;letter-spacing:.1em">connection lost at <span class="tc" id="golv" style="font-size:.95rem">level 1</span></div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+    <button class="btn tc" id="bretry">&#8635; RETRY</button>
+    <button class="btn tr" id="bomenu">&#8962; MENU</button>
+  </div>
+  <div style="margin-top:15px;width:100%;text-align:center">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1515343566704906" data-ad-slot="3596430075" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  </div>
+</div>
+
+</div>
+
+<div style="width:100%;max-width:640px;margin:0 auto;padding:8px 0">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1515343566704906" crossorigin="anonymous"></script>
+<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1515343566704906" data-ad-slot="3596430075" data-ad-format="auto" data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<script>
+const DD=[[-1,0],[0,1],[1,0],[0,-1]];
+const OP=[2,3,0,1];
+const PP=[[30,0],[60,30],[30,60],[0,30]];
+
+function getPorts(t,r){
+  if(t==='src'||t==='tgt')return[0,1,2,3];
+  if(t==='e')return[];
+  if(t==='s')return r%2===0?[0,2]:[1,3];
+  if(t==='b')return[[0,1],[1,2],[2,3],[3,0]][r%4];
+  return[];
+}
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function gdir(r1,c1,r2,c2){return r2<r1?0:c2>c1?1:r2>r1?2:3;}
+
+let LV=1,GR=[],SZ=0,MV=0,MMV=0,WON=false,ORIG=[];
+
+function findPath(n){
+  const vis=new Set(['0,0']),path=[[0,0]],T=n-1;
+  function dfs(r,c){
+    if(r===T&&c===T)return true;
+    const ds=shuf([0,1,2,3]).sort((a,b)=>Math.random()<.65
+      ?(Math.abs(r+DD[a][0]-T)+Math.abs(c+DD[a][1]-T))-(Math.abs(r+DD[b][0]-T)+Math.abs(c+DD[b][1]-T))
+      :0);
+    for(const d of ds){
+      const nr=r+DD[d][0],nc=c+DD[d][1],k=nr+','+nc;
+      if(nr>=0&&nr<n&&nc>=0&&nc<n&&!vis.has(k)){
+        vis.add(k);path.push([nr,nc]);
+        if(dfs(nr,nc))return true;
+        path.pop();vis.delete(k);
+      }
+    }
+    return false;
+  }
+  dfs(0,0);return path;
+}
+
+function genLevel(lv){
+  // Grid grows slowly — stay tiny at first
+  const n=lv<8?4:lv<18?5:lv<32?6:lv<50?7:lv<72?8:9;
+
+  const g=Array.from({length:n},()=>Array.from({length:n},()=>({t:'e',r:0,lk:false})));
+  g[0][0]={t:'src',r:0,lk:true};
+  g[n-1][n-1]={t:'tgt',r:0,lk:true};
+  const path=findPath(n);
+  const pathLen=path.length-2;
+
+  // Moves: very generous early, gets tighter with level
+  const mult=lv<=3?9:lv<=6?7:lv<=10?5:lv<=20?3.5:lv<=35?2.5:1.8;
+  const m=Math.max(8,Math.round(pathLen*mult));
+
+  for(let i=1;i<path.length-1;i++){
+    const[r,c]=path[i],[pr,pc]=path[i-1],[nr2,nc2]=path[i+1];
+    const iP=OP[gdir(pr,pc,r,c)],oP=gdir(r,c,nr2,nc2);
+    let type,cr;
+    if(iP===OP[oP]){type='s';cr=iP%2===0?0:1;}
+    else{
+      type='b';
+      const bm={'0,1':0,'1,2':1,'2,3':2,'0,3':3};
+      cr=bm[[Math.min(iP,oP),Math.max(iP,oP)].join(',')]??0;
+    }
+    // Early levels: only rotate 1 step off correct (easy to fix)
+    // Later levels: random wrong rotation
+    let rot;
+    if(lv<=4){
+      // Only scramble ~60% of tiles in early levels, just 1 step off
+      if(Math.random()<0.6){rot=(cr+1)%4;}
+      else{rot=cr;} // already correct! even easier
+    } else if(lv<=10){
+      if(type==='s'){rot=cr===0?1:0;}
+      else{rot=(cr+1+(Math.random()<.5?0:2))%4;}
+    } else {
+      if(type==='s'){rot=cr===0?1:0;}
+      else{do{rot=0|Math.random()*4;}while(rot===cr);}
+    }
+    g[r][c]={t:type,r:rot,lk:false};
+  }
+
+  // Noise tiles: none until level 7, then slowly increase
+  const noiseChance=lv<7?0:lv<14?0.04:lv<25?0.12:lv<40?0.22:0.32;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(g[r][c].t==='e'&&Math.random()<noiseChance)
+      g[r][c]={t:Math.random()<.5?'s':'b',r:0|Math.random()*4,lk:false};
+  }
+  return{g,n,m};
+}
+
+function checkPower(){
+  const pw=new Set(['0,0']),q=[[0,0]];
+  while(q.length){
+    const[r,c]=q.shift();
+    for(const d of getPorts(GR[r][c].t,GR[r][c].r)){
+      const nr=r+DD[d][0],nc=c+DD[d][1],k=nr+','+nc;
+      if(nr>=0&&nr<SZ&&nc>=0&&nc<SZ&&!pw.has(k)&&getPorts(GR[nr][nc].t,GR[nr][nc].r).includes(OP[d])){
+        pw.add(k);q.push([nr,nc]);
+      }
+    }
+  }
+  return{pw,won:pw.has((SZ-1)+','+(SZ-1))};
+}
+
+function tileSVG(tp,ro,isPw,isWin){
+  if(tp==='e')return'<svg viewBox="0 0 60 60"></svg>';
+  const ps=getPorts(tp,ro);
+  const wc=isPw?(isWin?'#00ffa8':'#00e5cc'):'#182535';
+  if(tp==='src'){
+    const co='#3a88ff';
+    const ls=PP.map(([x,y])=>'<line x1="30" y1="30" x2="'+x+'" y2="'+y+'" stroke="'+(isPw?'#00e5cc':co)+'" stroke-width="3.5" stroke-linecap="round"/>').join('');
+    return'<svg viewBox="0 0 60 60">'+ls+'<circle cx="30" cy="30" r="11" fill="#040412" stroke="'+co+'" stroke-width="2.5"/><text x="30" y="35" text-anchor="middle" fill="'+co+'" font-size="12" font-family="monospace" font-weight="bold">S</text></svg>';
+  }
+  if(tp==='tgt'){
+    const co=isPw?(isWin?'#00ffa8':'#00e5cc'):'#ff8800';
+    const ls=PP.map(([x,y])=>'<line x1="30" y1="30" x2="'+x+'" y2="'+y+'" stroke="'+co+'" stroke-width="3.5" stroke-linecap="round"/>').join('');
+    return'<svg viewBox="0 0 60 60">'+ls+'<circle cx="30" cy="30" r="11" fill="#040412" stroke="'+co+'" stroke-width="2.5"/><text x="30" y="35" text-anchor="middle" fill="'+co+'" font-size="12" font-family="monospace" font-weight="bold">T</text></svg>';
+  }
+  const ls=ps.map(d=>'<line x1="30" y1="30" x2="'+PP[d][0]+'" y2="'+PP[d][1]+'" stroke="'+wc+'" stroke-width="4" stroke-linecap="round"/>').join('');
+  const dot=ps.length?'<circle cx="30" cy="30" r="'+(isPw?4.5:3)+'" fill="'+wc+'"/>'  :'';
+  return'<svg viewBox="0 0 60 60">'+ls+dot+'</svg>';
+}
+
+function cellSz(){
+  const vw=Math.min(window.innerWidth,500)-28;
+  const vh=window.innerHeight-220;
+  return Math.max(34,Math.min(Math.floor(Math.min(vw,vh)/SZ),72));
+}
+
+function render(win){
+  win=win||false;
+  const{pw}=checkPower();
+  const el=document.getElementById('grid');
+  const cs=cellSz();
+  el.style.gridTemplateColumns='repeat('+SZ+','+cs+'px)';
+  el.innerHTML='';
+  for(let r=0;r<SZ;r++)for(let c=0;c<SZ;c++){
+    const cell=GR[r][c],isPw=pw.has(r+','+c);
+    const div=document.createElement('div');
+    div.className='cell'+(cell.lk?' lk':'')+(isPw?' pw':'')+(win&&isPw?' wc':'');
+    div.style.cssText='width:'+cs+'px;height:'+cs+'px';
+    div.innerHTML=tileSVG(cell.t,cell.r,isPw,win);
+    if(!cell.lk&&!win)(function(rr,cc){div.onclick=function(){doRot(rr,cc);};})(r,c);
+    el.appendChild(div);
+  }
+}
+
+function doRot(r,c){
+  if(WON||MV<=0)return;
+  GR[r][c].r=(GR[r][c].r+1)%4;
+  MV--;
+  const el=document.getElementById('hmv');
+  el.textContent=MV;
+  el.className='hv'+(MV<=2?' dang':MV<=Math.ceil(MMV*.33)?' warn':' tc');
+  const res=checkPower();
+  render(res.won);
+  if(res.won){
+    WON=true;
+    document.getElementById('hmsg').textContent='\u2736 CIRCUIT COMPLETE \u2736';
+    setTimeout(function(){LV++;showLevel();},1800);
+  } else if(MV<=0){
+    document.getElementById('golv').textContent='level '+LV;
+    setTimeout(function(){goTo('s4');},700);
+  }
+}
+
+function loadAds(){
+  try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}
+}
+
+function goTo(id){
+  var prev=document.querySelector('.scr.show');
+  function go(){
+    var el=document.getElementById(id);
+    el.classList.add('on');
+    requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('show');});});
+    setTimeout(loadAds,500);
+  }
+  if(prev){
+    prev.classList.remove('show');
+    setTimeout(function(){prev.classList.remove('on');go();},340);
+  } else go();
+}
+
+function showLevel(){
+  var n=LV<8?4:LV<18?5:LV<32?6:LV<50?7:LV<72?8:9;
+  var pathEst=n*2;var mult=LV<=3?9:LV<=6?7:LV<=10?5:LV<=20?3.5:LV<=35?2.5:1.8;
+  var m=Math.max(8,Math.round(pathEst*mult));
+  var diff=LV<=4?'EASY':LV<=10?'EASY+':LV<=20?'MEDIUM':LV<=35?'HARD':'EXPERT';
+  document.getElementById('ltxt').textContent='LEVEL '+LV;
+  document.getElementById('lchips').innerHTML=
+    '<div class="chip">GRID<b>'+n+'&times;'+n+'</b></div>'+
+    '<div class="chip">MOVES<b>'+m+'</b></div>'+
+    '<div class="chip">DIFF<b>'+diff+'</b></div>';
+  goTo('s2');
+}
+
+function startGame(){
+  var data=genLevel(LV);
+  GR=data.g;SZ=data.n;MMV=MV=data.m;WON=false;
+  ORIG=JSON.parse(JSON.stringify(data.g));
+  document.getElementById('hlv').textContent=LV;
+  document.getElementById('hmv').textContent=MV;
+  document.getElementById('hmv').className='hv tc';
+  document.getElementById('hmsg').textContent='';
+  goTo('s3');
+  setTimeout(function(){render(false);},360);
+}
+
+function resetLevel(){
+  GR=JSON.parse(JSON.stringify(ORIG));
+  MV=MMV;WON=false;
+  document.getElementById('hmv').textContent=MV;
+  document.getElementById('hmv').className='hv tc';
+  document.getElementById('hmsg').textContent='';
+  render(false);
+}
+
+document.getElementById('bplay').onclick=function(){showLevel();};
+document.getElementById('bcont').onclick=function(){startGame();};
+document.getElementById('blmenu').onclick=function(){goTo('s1');};
+document.getElementById('brst').onclick=function(){resetLevel();};
+document.getElementById('bgmenu').onclick=function(){goTo('s1');};
+document.getElementById('bretry').onclick=function(){goTo('s3');setTimeout(resetLevel,360);};
+document.getElementById('bomenu').onclick=function(){LV=1;goTo('s1');};
+window.addEventListener('resize',function(){
+  if(document.getElementById('s3').classList.contains('on'))render(WON);
+});
+goTo('s1');
+</script>
+</body>
+</html>
